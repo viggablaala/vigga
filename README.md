@@ -35,10 +35,11 @@
 ```
 src/main/java/org/example/qimodazuoye/
   QimodazuoyeApplication.java     启动类，@MapperScan
-  controller/                     Course/Lesson/Workbench/Analysis/ReviewTask
-  service/                        Course/Lesson/Workbench/Intelligence/ReviewTask
+  controller/                     Course/Lesson/Workbench/Analysis/Attribution/Mastery/ReviewTask/KnowledgePoint
+  service/                        Course/Lesson/Workbench/Intelligence/Attribution/Mastery/Search/SegmentImport/ReviewTask/KnowledgePoint
   mapper/                         MyBatis 接口
   entity/                         与 7 张表一一对应
+  dto/                            请求体定义与参数校验（@Valid）
   common/                         Result 统一返回体、业务异常、全局异常处理
   config/                         CORS 配置
 src/main/resources/
@@ -48,7 +49,8 @@ src/main/resources/
   db/data.sql                     基础测试数据（确定性生成）
 frontend/src/
   api/index.js                    接口封装（统一处理 Result.code）
-  views/Workbench.vue             课时工作台主界面
+  views/Workbench.vue             课时工作台：列表/转写稿/归因复核/批量导入
+  views/Diagnostics.vue           诊断与复习：趋势/高频错因/掌握度/任务/检索
   styles/main.css                 全局样式
 ```
 
@@ -59,7 +61,9 @@ frontend/src/
 - **Controller**：仅做参数接收与 `Result` 包装，不含业务逻辑。
 - **Service**：`WorkbenchService.overview()` 聚合概览指标并按课程计算平均 WER；`diagnostics()` 按错因类型分组统计并给出识别质量标签；`IntelligenceService.extractAndPersist()` 解析归因并落库，规则降级路径与大模型接入点分离；`ReviewTaskService` 校验状态枚举（TODO / DONE / SKIPPED）。
 - **Mapper**：XML 中 `findByCondition` 使用动态 `<where>` 实现课程与关键词筛选；`LessonMapper` 的 `resultMap` 处理下划线到驼峰映射及 `course_name` 联表字段；归因写入用 `ON DUPLICATE KEY UPDATE` 保证重复解析不产生脏数据。
-- **前端**：`Workbench.vue` 三栏业务工作台，包含 Loading、空状态、错误提示、操作反馈（toast）、表单关键词校验与任务状态流转。
+- **业务闭环**：`SegmentImportService` 用单个事务完成转写稿批量导入（append / replace 两种模式，覆盖时级联清理旧归因），并同步维护 `lesson.segment_count`；`AttributionService` 提供人工复核，修正知识点与错因后标记 `reviewed=1`；`MasteryService.recompute()` 依据已落库归因（含复核修正）按「正确数 / (正确数 + 错误数 + 1)」重算掌握度，`generateTasks()` 对低于阈值的薄弱点按分数分档生成任务，同一知识点已有未完成任务则跳过，保证幂等。
+- **诊断与检索**：`WorkbenchService.trend()` 基于 `lesson.wer` 序列做线性趋势外推并预测下一课时识别错误率；`highFrequencyErrors()` 由 Mapper 分组聚合得出高频错因；`SearchService` 先按名称/类别匹配知识点，再展开该知识点在转写稿中的真实片段。所有结果来自数据库查询，不做实时大模型调用。
+- **前端**：`Workbench.vue` 三栏业务工作台与 `Diagnostics.vue` 诊断面板，含 Loading、空状态、错误提示、操作反馈（toast）、表单校验、弹层、任务状态流转与自绘 SVG 趋势图；所有统计数字来自后端接口。
 
 ## 五、环境配置与运行指南
 
@@ -91,7 +95,15 @@ frontend/src/
    ```
    浏览器访问 `http://localhost:5173`，Vite 已把 `/api` 代理到 `http://localhost:9080`。
 
-主要接口：`GET /api/courses`、`GET /api/lessons?courseId=&kw=`、`GET /api/lessons/{id}/segments`、`GET /api/workbench/overview?courseId=`、`GET /api/workbench/diagnostics?lessonId=`、`GET /api/review-tasks?status=TODO`、`POST /api/analysis/segments/{id}/extract`、`PATCH /api/review-tasks/{id}`。
+主要接口（统一返回 `{code, message, data}`）：
+
+| 分组 | 接口 |
+| --- | --- |
+| 课程课时 | `GET /api/courses`、`GET /api/lessons?courseId=&kw=`、`POST /api/lessons`、`GET /api/lessons/{id}/segments` |
+| 导入与归因 | `POST /api/lessons/{id}/segments/batch`、`POST /api/analysis/segments/{id}/extract`、`POST /api/analysis/lessons/{id}/extract` |
+| 复核 | `GET /api/attributions?lessonId=`、`PUT /api/attributions/{id}/review`、`GET /api/knowledge-points` |
+| 掌握度与任务 | `POST /api/mastery/recompute?courseId=`、`POST /api/review-tasks/generate?courseId=&threshold=`、`GET /api/review-tasks?status=`、`PATCH /api/review-tasks/{id}` |
+| 诊断检索 | `GET /api/workbench/overview?courseId=`、`GET /api/workbench/diagnostics?lessonId=`、`GET /api/workbench/trend?courseId=`、`GET /api/workbench/high-frequency-errors`、`GET /api/workbench/search?kw=` |
 
 ## 六、相关功能截图
 
@@ -101,5 +113,5 @@ frontend/src/
 
 ### 当前进度
 
-已完成：工程骨架、7 张表与测试数据、后端分层与统一异常处理、规则降级智能归因、课时工作台前端、接口与构建验证。
-后续模块：转写稿批量导入、人工复核闭环、掌握度计算与复习队列生成、知识点语义检索、识别质量趋势预测、报告导出。
+已完成：工程骨架、7 张表与测试数据、后端分层与统一异常处理、规则降级智能归因、课时新增与转写稿批量导入、人工复核闭环、掌握度重算与复习任务生成、识别质量趋势预测、高频错因统计、知识点检索、课时工作台与诊断复习两个前端界面，接口与构建均已验证。
+后续可选：报告导出、多课程对比、登录与权限、接入真实大模型 API（当前为规则降级模式，`intelligence.enabled=true` 且 `provider=llm` 时启用）。
