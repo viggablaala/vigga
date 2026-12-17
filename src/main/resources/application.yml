@@ -1,0 +1,28 @@
+server:
+  port: 9080
+
+spring:
+  application:
+    name: ketang-tingzhen
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/ketang_tingzhen?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+  sql:
+    init:
+      mode: never
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: org.example.qimodazuoye.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+intelligence:
+  enabled: false
+  provider: rule
+  api-url: ${LLM_API_URL:}
+  api-key: ${LLM_API_KEY:}
+  model: ${LLM_MODEL:}
+  timeout-ms: 8000
