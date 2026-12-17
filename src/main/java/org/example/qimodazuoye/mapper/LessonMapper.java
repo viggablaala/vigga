@@ -11,4 +11,8 @@ public interface LessonMapper {
     Lesson findById(Long id);
 
     List<Lesson> findByCourseId(Long courseId);
+
+    int insert(Lesson lesson);
+
+    int updateSegmentCount(@Param("id") Long id, @Param("count") int count);
 }

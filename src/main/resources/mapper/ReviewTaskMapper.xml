@@ -32,4 +32,13 @@
     <update id="updateStatus">
         UPDATE review_task SET status = #{status} WHERE id = #{id}
     </update>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO review_task (point_id, reason, priority, status)
+        VALUES (#{pointId}, #{reason}, #{priority}, #{status})
+    </insert>
+
+    <select id="countOpenByPoint" resultType="int">
+        SELECT COUNT(*) FROM review_task WHERE point_id = #{pointId} AND status = 'TODO'
+    </select>
 </mapper>

@@ -24,4 +24,14 @@
     <select id="countWeak" resultType="int">
         SELECT COUNT(*) FROM mastery_record WHERE score &lt; #{threshold}
     </select>
+
+    <!-- 掌握度重算结果写入：唯一键 (point_id, course_id) 保证幂等 -->
+    <insert id="upsert">
+        INSERT INTO mastery_record (point_id, course_id, correct_cnt, error_cnt, score)
+        VALUES (#{pointId}, #{courseId}, #{correctCnt}, #{errorCnt}, #{score})
+        ON DUPLICATE KEY UPDATE
+            correct_cnt = VALUES(correct_cnt),
+            error_cnt = VALUES(error_cnt),
+            score = VALUES(score)
+    </insert>
 </mapper>

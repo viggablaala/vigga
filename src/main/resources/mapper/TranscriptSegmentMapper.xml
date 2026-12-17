@@ -15,4 +15,23 @@
     <select id="countAll" resultType="int">
         SELECT COUNT(*) FROM transcript_segment
     </select>
+    <insert id="batchInsert">
+        INSERT INTO transcript_segment (lesson_id, seq, content, speaker, start_ms) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.lessonId}, #{item.seq}, #{item.content}, #{item.speaker}, #{item.startMs})
+        </foreach>
+    </insert>
+    <select id="maxSeq" resultType="int">
+        SELECT IFNULL(MAX(seq), 0) FROM transcript_segment WHERE lesson_id = #{lessonId}
+    </select>
+    <delete id="deleteByLessonId">
+        DELETE FROM transcript_segment WHERE lesson_id = #{lessonId}
+    </delete>
+    <select id="searchByContent" resultType="TranscriptSegment">
+        SELECT id, lesson_id, seq, content, speaker, start_ms
+        FROM transcript_segment
+        WHERE content LIKE CONCAT('%', #{kw}, '%')
+        ORDER BY lesson_id, seq
+        LIMIT #{limit}
+    </select>
 </mapper>

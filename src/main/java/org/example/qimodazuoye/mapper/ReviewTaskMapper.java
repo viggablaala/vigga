@@ -11,4 +11,8 @@ public interface ReviewTaskMapper {
     ReviewTask findById(Long id);
 
     int updateStatus(@Param("id") Long id, @Param("status") String status);
+
+    int insert(ReviewTask task);
+
+    int countOpenByPoint(Long pointId);
 }

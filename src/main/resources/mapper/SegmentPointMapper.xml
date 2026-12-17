@@ -44,4 +44,57 @@
     <update id="updateReviewed">
         UPDATE segment_point SET reviewed = #{reviewed} WHERE id = #{id}
     </update>
+
+    <select id="findById" resultMap="spResult">
+        SELECT sp.id, sp.segment_id, sp.point_id, sp.error_type, sp.confidence,
+               sp.reviewed, k.name AS point_name
+        FROM segment_point sp JOIN knowledge_point k ON k.id = sp.point_id
+        WHERE sp.id = #{id}
+    </select>
+
+    <!-- 覆盖导入前先清掉本课时的归因，避免外键约束导致分段删除失败 -->
+    <delete id="deleteByLessonId">
+        DELETE sp FROM segment_point sp
+        JOIN transcript_segment s ON s.id = sp.segment_id
+        WHERE s.lesson_id = #{lessonId}
+    </delete>
+
+    <!-- 人工复核：修正知识点与错因后标记为已复核，复核结果会成为掌握度重算的依据 -->
+    <update id="updateReview">
+        UPDATE segment_point
+        SET point_id = #{pointId}, error_type = #{errorType}, reviewed = 1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 按课程+知识点聚合归因，NONE 视为掌握，其余错因视为未掌握 -->
+    <select id="aggregateByPoint" resultType="java.util.LinkedHashMap">
+        SELECT l.course_id AS courseId, sp.point_id AS pointId,
+               SUM(CASE WHEN sp.error_type = 'NONE' THEN 1 ELSE 0 END) AS correctCnt,
+               SUM(CASE WHEN sp.error_type &lt;&gt; 'NONE' THEN 1 ELSE 0 END) AS errorCnt
+        FROM segment_point sp
+        JOIN transcript_segment s ON s.id = sp.segment_id
+        JOIN lesson l ON l.id = s.lesson_id
+        <where>
+            <if test="courseId != null">AND l.course_id = #{courseId}</if>
+        </where>
+        GROUP BY l.course_id, sp.point_id
+    </select>
+
+    <!-- 高频错因：按知识点 + 错因分组计数，排除无明显错因 -->
+    <select id="highFrequencyErrors" resultType="java.util.LinkedHashMap">
+        SELECT sp.point_id AS pointId, k.name AS pointName, sp.error_type AS errorType,
+               COUNT(*) AS cnt, ROUND(AVG(sp.confidence), 4) AS avgConfidence
+        FROM segment_point sp
+        JOIN knowledge_point k ON k.id = sp.point_id
+        JOIN transcript_segment s ON s.id = sp.segment_id
+        JOIN lesson l ON l.id = s.lesson_id
+        <where>
+            sp.error_type &lt;&gt; 'NONE'
+            <if test="courseId != null">AND l.course_id = #{courseId}</if>
+            <if test="lessonId != null">AND s.lesson_id = #{lessonId}</if>
+        </where>
+        GROUP BY sp.point_id, k.name, sp.error_type
+        ORDER BY cnt DESC, sp.point_id
+        LIMIT 20
+    </select>
 </mapper>

@@ -33,6 +33,15 @@
         WHERE l.id = #{id}
     </select>
 
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO lesson (course_id, title, lesson_date, audio_ref, wer, segment_count)
+        VALUES (#{courseId}, #{title}, #{lessonDate}, #{audioRef}, #{wer}, 0)
+    </insert>
+
+    <update id="updateSegmentCount">
+        UPDATE lesson SET segment_count = #{count} WHERE id = #{id}
+    </update>
+
     <select id="findByCourseId" resultMap="lessonResult">
         SELECT l.id, l.course_id, l.title, l.lesson_date, l.audio_ref, l.wer,
                l.segment_count, l.created_at, c.name AS course_name

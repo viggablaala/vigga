@@ -6,4 +6,6 @@ import java.util.List;
 
 public interface CourseMapper {
     List<Course> findAll();
+
+    Course findById(Long id);
 }

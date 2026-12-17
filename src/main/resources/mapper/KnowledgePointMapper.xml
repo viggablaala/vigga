@@ -8,4 +8,12 @@
     <select id="countAll" resultType="int">
         SELECT COUNT(*) FROM knowledge_point
     </select>
+    <select id="findById" resultType="KnowledgePoint">
+        SELECT id, name, category, parent_id FROM knowledge_point WHERE id = #{id}
+    </select>
+    <select id="searchByName" resultType="KnowledgePoint">
+        SELECT id, name, category, parent_id FROM knowledge_point
+        WHERE name LIKE CONCAT('%', #{kw}, '%') OR category LIKE CONCAT('%', #{kw}, '%')
+        ORDER BY id
+    </select>
 </mapper>

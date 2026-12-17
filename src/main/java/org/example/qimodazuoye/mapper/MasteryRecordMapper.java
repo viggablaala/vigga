@@ -9,4 +9,6 @@ public interface MasteryRecordMapper {
     List<MasteryRecord> findByCourseId(Long courseId);
 
     int countWeak(@Param("threshold") java.math.BigDecimal threshold);
+
+    int upsert(MasteryRecord record);
 }
