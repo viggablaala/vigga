@@ -23,4 +23,9 @@ public class AnalysisController {
     public Result<Map<String, Object>> extract(@PathVariable Long id) {
         return Result.ok(intelligenceService.extractAndPersist(id));
     }
+
+    @PostMapping("/lessons/{id}/extract")
+    public Result<Map<String, Object>> extractLesson(@PathVariable Long id) {
+        return Result.ok(intelligenceService.extractLesson(id));
+    }
 }
