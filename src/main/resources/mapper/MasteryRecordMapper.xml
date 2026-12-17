@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.qimodazuoye.mapper.MasteryRecordMapper">
+    <resultMap id="mrResult" type="MasteryRecord">
+        <id property="id" column="id"/>
+        <result property="pointId" column="point_id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="correctCnt" column="correct_cnt"/>
+        <result property="errorCnt" column="error_cnt"/>
+        <result property="score" column="score"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="pointName" column="point_name"/>
+    </resultMap>
+
+    <select id="findByCourseId" resultMap="mrResult">
+        SELECT m.id, m.point_id, m.course_id, m.correct_cnt, m.error_cnt,
+               m.score, m.updated_at, k.name AS point_name
+        FROM mastery_record m JOIN knowledge_point k ON k.id = m.point_id
+        WHERE m.course_id = #{courseId}
+        ORDER BY m.score ASC, m.point_id
+    </select>
+
+    <select id="countWeak" resultType="int">
+        SELECT COUNT(*) FROM mastery_record WHERE score &lt; #{threshold}
+    </select>
+</mapper>

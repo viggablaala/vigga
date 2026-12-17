@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.qimodazuoye.mapper.TranscriptSegmentMapper">
+    <select id="findByLessonId" resultType="TranscriptSegment">
+        SELECT id, lesson_id, seq, content, speaker, start_ms
+        FROM transcript_segment
+        WHERE lesson_id = #{lessonId}
+        ORDER BY seq
+    </select>
+    <select id="findById" resultType="TranscriptSegment">
+        SELECT id, lesson_id, seq, content, speaker, start_ms
+        FROM transcript_segment WHERE id = #{id}
+    </select>
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM transcript_segment
+    </select>
+</mapper>

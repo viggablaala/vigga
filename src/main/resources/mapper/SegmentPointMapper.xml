@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.qimodazuoye.mapper.SegmentPointMapper">
+    <resultMap id="spResult" type="SegmentPoint">
+        <id property="id" column="id"/>
+        <result property="segmentId" column="segment_id"/>
+        <result property="pointId" column="point_id"/>
+        <result property="errorType" column="error_type"/>
+        <result property="confidence" column="confidence"/>
+        <result property="reviewed" column="reviewed"/>
+        <result property="pointName" column="point_name"/>
+    </resultMap>
+
+    <select id="findBySegmentId" resultMap="spResult">
+        SELECT sp.id, sp.segment_id, sp.point_id, sp.error_type, sp.confidence,
+               sp.reviewed, k.name AS point_name
+        FROM segment_point sp JOIN knowledge_point k ON k.id = sp.point_id
+        WHERE sp.segment_id = #{segmentId}
+    </select>
+
+    <select id="findByLessonId" resultMap="spResult">
+        SELECT sp.id, sp.segment_id, sp.point_id, sp.error_type, sp.confidence,
+               sp.reviewed, k.name AS point_name
+        FROM segment_point sp
+        JOIN transcript_segment s ON s.id = sp.segment_id
+        JOIN knowledge_point k ON k.id = sp.point_id
+        WHERE s.lesson_id = #{lessonId}
+        ORDER BY sp.segment_id
+    </select>
+
+    <select id="countByLessonId" resultType="int">
+        SELECT COUNT(*) FROM segment_point sp
+        JOIN transcript_segment s ON s.id = sp.segment_id
+        WHERE s.lesson_id = #{lessonId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO segment_point (segment_id, point_id, error_type, confidence, reviewed)
+        VALUES (#{segmentId}, #{pointId}, #{errorType}, #{confidence}, #{reviewed})
+        ON DUPLICATE KEY UPDATE error_type = VALUES(error_type), confidence = VALUES(confidence)
+    </insert>
+
+    <update id="updateReviewed">
+        UPDATE segment_point SET reviewed = #{reviewed} WHERE id = #{id}
+    </update>
+</mapper>
